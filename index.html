@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#194a32">
+  <meta name="description" content="تقويم مصر الزراعي - الساعة والتقاويم والإرشاد الزراعي المصري">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>تقويم مصر الزراعي</title>
+  <style>
+    :root{--green:#194a32;--green2:#2f7048;--cream:#f5f6ef;--ink:#1c2a21;--muted:#68776d;--line:#e0e7df;--card:#fff}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--cream);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.55}
+    button{font:inherit}
+    .app{max-width:560px;margin:auto;min-height:100vh;padding-bottom:82px}
+    header{background:linear-gradient(145deg,#194a32,#286a43);color:#fff;padding:22px 18px 24px;border-radius:0 0 26px 26px}
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand h1{font-size:21px;margin:0}
+    .brand p{font-size:12px;color:#d5e7d9;margin:3px 0 0}
+    .logo{width:48px;height:48px;border-radius:16px;background:#ffffff20;display:grid;place-items:center;font-size:27px}
+    .clock{text-align:center;padding:25px 0 8px}
+    #time{font-size:48px;font-weight:700;letter-spacing:1px;direction:ltr;font-variant-numeric:tabular-nums}
+    #gregorian{font-size:15px;color:#e2eee4;margin-top:3px}
+    .date-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:19px}
+    .date-chip{background:#ffffff18;border:1px solid #ffffff24;border-radius:14px;padding:10px;text-align:center}
+    .date-chip small{display:block;color:#d7e8da;font-size:12px}
+    .date-chip strong{font-size:15px}
+    main{padding:18px}
+    .section-title{font-size:17px;margin:4px 0 12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #193e2910}
+    .month-card{background:#edf5ed;border-color:#d8e8d8}
+    .eyebrow{font-size:12px;color:var(--muted)}
+    .coptic-month{font-size:27px;font-weight:700;color:var(--green);margin:2px 0}
+    .season{font-size:13px;color:#52675a}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .action{border:1px solid var(--line);background:#fff;border-radius:16px;padding:15px 12px;text-align:right;min-height:106px;color:var(--ink)}
+    .action .emoji{font-size:25px;display:block;margin-bottom:5px}
+    .action b{display:block;font-size:15px}
+    .action small{color:var(--muted);font-size:12px}
+    .notice{font-size:12px;color:var(--muted);margin:10px 2px 0}
+    nav{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:auto;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+    nav button{border:0;background:transparent;color:#6d7b70;font-size:11px;padding:5px 1px}
+    nav button span{display:block;font-size:21px;margin-bottom:2px}
+    nav button.active{color:var(--green);font-weight:bold}
+    .panel{display:none}
+    .panel.active{display:block}
+    .simple-list{padding-right:20px;margin:8px 0}
+    .simple-list li{margin:7px 0}
+    .primary{background:var(--green);color:white;border:0;border-radius:12px;padding:11px 15px;width:100%;margin-top:10px}
+    .muted{color:var(--muted)}
+    .settings-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+    .large-text{font-size:19px}
+    @media(min-width:500px){body{padding:12px 0}.app{border-radius:24px;overflow:hidden;box-shadow:0 10px 40px #10271918;background:var(--cream)}nav{bottom:12px;border-radius:0 0 24px 24px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div><h1>تقويم مصر الزراعي</h1><p>الأرض والخير والبركة</p></div>
+      <div class="logo" aria-hidden="true">🌿</div>
+    </div>
+    <div class="clock">
+      <div id="time">--:--:--</div>
+      <div id="gregorian">جارٍ تحميل التاريخ...</div>
+      <div class="date-row">
+        <div class="date-chip"><small>التاريخ الهجري</small><strong id="hijri">جارٍ الحساب...</strong></div>
+        <div class="date-chip"><small>التاريخ القبطي</small><strong id="coptic">جارٍ الحساب...</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="panel active">
+      <h2 class="section-title">ملخص اليوم</h2>
+      <div class="card month-card">
+        <div class="eyebrow">الشهر القبطي الحالي</div>
+        <div class="coptic-month" id="monthName">—</div>
+        <div class="season" id="seasonName">الموسم الزراعي المصري</div>
+        <p class="muted" style="font-size:13px;margin-bottom:0">تابع الشهر والموسم والعمليات الزراعية المناسبة لمحصولك ومحافظتك.</p>
+      </div>
+      <h2 class="section-title">خدمات التطبيق</h2>
+      <div class="actions">
+        <button class="action" data-go="calendar"><span class="emoji">📅</span><b>التقاويم</b><small>ميلادي · هجري · قبطي</small></button>
+        <button class="action" data-go="crops"><span class="emoji">🌾</span><b>المحاصيل</b><small>مواعيد الزراعة والحصاد</small></button>
+        <button class="action" data-go="guide"><span class="emoji">🧑‍🌾</span><b>الإرشاد الزراعي</b><small>معلومات وممارسات زراعية</small></button>
+        <button class="action" data-go="settings"><span class="emoji">⚙️</span><b>الإعدادات</b><small>سهولة العرض والتفضيلات</small></button>
+      </div>
+      <p class="notice">الإصدار التجريبي 0.1 — المعلومات الزراعية التفصيلية ستضاف بعد مراجعتها علميًا.</p>
+    </section>
+
+    <section id="calendar" class="panel">
+      <h2 class="section-title">التقويم اليومي</h2>
+      <div class="card">
+        <div class="eyebrow">الميلادي</div><h2 id="calGreg">—</h2>
+        <div class="eyebrow">الهجري (تقويم أم القرى على الأجهزة الداعمة)</div><h2 id="calHijri">—</h2>
+        <div class="eyebrow">القبطي</div><h2 id="calCoptic">—</h2>
+      </div>
+      <p class="muted">سيتم إضافة العرض الشهري والتحويل بين التواريخ في المرحلة التالية. قد يختلف التاريخ الهجري يومًا حسب طريقة التقويم والرؤية المحلية.</p>
+    </section>
+
+    <section id="crops" class="panel">
+      <h2 class="section-title">المحاصيل المصرية</h2>
+      <div class="card"><h3>🌱 قاعدة المحاصيل</h3><p>سيتم تنظيم المحاصيل حسب المحافظة والموسم وموعد الزراعة ونوع الأرض ونظام الري.</p><p class="muted">لن نعرض توصية تسميد أو مبيد قبل توثيق مصدرها والتحقق من ملاءمتها.</p></div>
+    </section>
+
+    <section id="guide" class="panel">
+      <h2 class="section-title">الإرشاد الزراعي</h2>
+      <div class="card"><h3>📘 المعرفة الزراعية</h3><p>سيضم هذا القسم إرشادات الري والتسميد ومكافحة الآفات والأمراض، مع التمييز بين المعلومات العامة والتوصيات المعتمدة.</p></div>
+    </section>
+
+    <section id="settings" class="panel">
+      <h2 class="section-title">الإعدادات وإمكانية الوصول</h2>
+      <div class="card">
+        <div class="settings-row"><span>تكبير الخط</span><button id="fontBtn" class="primary" style="width:auto;margin:0">تكبير / تصغير</button></div>
+        <div class="settings-row"><span>طريقة عرض التاريخ الهجري</span><span class="muted">قيد الضبط</span></div>
+        <div class="settings-row"><span>المحافظة</span><span class="muted">سيتم اختيارها لاحقًا</span></div>
+        <p class="muted" style="font-size:12px">التطبيق لا يطلب موقعك أو بياناتك الشخصية في هذا الإصدار.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav aria-label="التنقل الرئيسي">
+    <button class="active" data-tab="home"><span>⌂</span>الرئيسية</button>
+    <button data-tab="calendar"><span>▦</span>التقويم</button>
+    <button data-tab="crops"><span>🌱</span>المحاصيل</button>
+    <button data-tab="guide"><span>📖</span>الإرشاد</button>
+    <button data-tab="settings"><span>⚙</span>الإعدادات</button>
+  </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
