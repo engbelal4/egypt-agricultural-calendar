@@ -161,15 +161,15 @@ function setText(id, value) {
 function updateClock() {
   const now = new Date();
 
-  // الساعة المصرية
+  // الساعة المصرية بنظام 12 ساعة
   const time = new Intl.DateTimeFormat(
-    "en-GB",
+    "ar-EG",
     {
       timeZone: TIME_ZONE,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
-      hour12: false
+      hour12: true
     }
   ).format(now);
 
