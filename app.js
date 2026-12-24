@@ -1,48 +1,281 @@
-const copticMonths = ["توت","بابه","هاتور","كيهك","طوبه","أمشير","برمهات","برموده","بشنس","بؤونه","أبيب","مسرى","النسيء"];
-const seasonByMonth = ["الفيضان (آخت)","الفيضان (آخت)","الفيضان (آخت)","الفيضان (آخت)","النماء (برت)","النماء (برت)","النماء (برت)","النماء (برت)","الحصاد (شمو)","الحصاد (شمو)","الحصاد (شمو)","الحصاد (شمو)","أيام النسيء"];
+
+"use strict";
+
+// ========================================
+// 1. بيانات التقويم الزراعي المصري
+// ========================================
+
+const copticMonths = [
+  "توت", "بابه", "هاتور", "كيهك",
+  "طوبه", "أمشير", "برمهات", "برموده",
+  "بشنس", "بؤونه", "أبيب", "مسرى", "النسيء"
+];
+
+const seasonByMonth = [
+  "الفيضان (آخت)",
+  "الفيضان (آخت)",
+  "الفيضان (آخت)",
+  "الفيضان (آخت)",
+  "النماء (برت)",
+  "النماء (برت)",
+  "النماء (برت)",
+  "النماء (برت)",
+  "الحصاد (شمو)",
+  "الحصاد (شمو)",
+  "الحصاد (شمو)",
+  "الحصاد (شمو)",
+  "أيام النسيء"
+];
+
+const TIME_ZONE = "Africa/Cairo";
+
+// ========================================
+// 2. أدوات التاريخ
+// ========================================
+
+function getDateParts(date, calendar) {
+  const formatter = new Intl.DateTimeFormat(
+    `ar-EG-u-ca-${calendar}-nu-latn`,
+    {
+      timeZone: TIME_ZONE,
+      day: "numeric",
+      month: "numeric",
+      year: "numeric"
+    }
+  );
+
+  const parts = formatter.formatToParts(date);
+  const result = {};
+
+  parts.forEach(part => {
+    if (part.type !== "literal") {
+      result[part.type] = part.value;
+    }
+  });
+
+  return result;
+}
+
+// ========================================
+// 3. حساب التاريخ القبطي
+// ========================================
 
 function getCopticDate(date) {
-  // Coptic New Year is 11 September in Gregorian years, or 12 September
-  // in the Gregorian year preceding a Coptic leap year.
-  const y = date.getFullYear();
-  let start = new Date(y, 8, 11);
-  if (date < start) {
+  try {
+    const parts = getDateParts(date, "coptic");
+
+    const day = Number(parts.day);
+    const monthIndex = Number(parts.month) - 1;
+    const year = Number(parts.year);
+
+    if (
+      Number.isInteger(day) &&
+      monthIndex >= 0 &&
+      monthIndex < 13
+    ) {
+      return {
+        day,
+        monthIndex,
+        month: copticMonths[monthIndex],
+        year,
+        season: seasonByMonth[monthIndex]
+      };
+    }
+  } catch (error) {
+    console.warn("Coptic calendar unavailable:", error);
+  }
+
+  // طريقة احتياطية عند عدم دعم التقويم القبطي
+  const parts = getDateParts(date, "gregory");
+  const y = Number(parts.year);
+  const m = Number(parts.month);
+  const d = Number(parts.day);
+
+  const current = Date.UTC(y, m - 1, d);
+
+  let start = Date.UTC(y, 8, 11);
+
+  if (current < start) {
     const previousCopticYear = y - 284;
     const previousIsLeap = previousCopticYear % 4 === 3;
-    start = new Date(y, 8, previousIsLeap ? 12 : 11);
+
+    start = Date.UTC(
+      y,
+      8,
+      previousIsLeap ? 12 : 11
+    );
   }
-  const dayIndex = Math.floor((date - start) / 86400000);
-  const monthIndex = Math.floor(dayIndex / 30);
-  const day = (dayIndex % 30) + 1;
-  return {day, monthIndex: Math.min(monthIndex, 12), month: copticMonths[Math.min(monthIndex, 12)]};
+
+  const dayIndex = Math.floor(
+    (current - start) / 86400000
+  );
+
+  const monthIndex = Math.min(
+    Math.floor(dayIndex / 30),
+    12
+  );
+
+  return {
+    day: dayIndex % 30 + 1,
+    monthIndex,
+    month: copticMonths[monthIndex],
+    year: null,
+    season: seasonByMonth[monthIndex]
+  };
 }
+
+// ========================================
+// 4. التاريخ الهجري
+// ========================================
+
+function getHijriDate(date) {
+  try {
+    return new Intl.DateTimeFormat(
+      "ar-EG-u-ca-islamic-umalqura",
+      {
+        timeZone: TIME_ZONE,
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }
+    ).format(date);
+  } catch (error) {
+    console.warn("Hijri calendar error:", error);
+    return "تعذر حساب التاريخ الهجري";
+  }
+}
+
+// ========================================
+// 5. تحديث الساعة والتواريخ
+// ========================================
+
+function setText(id, value) {
+  const element = document.getElementById(id);
+
+  if (element) {
+    element.textContent = value;
+  }
+}
+
 function updateClock() {
   const now = new Date();
-  document.getElementById("time").textContent = new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);
-  const greg = new Intl.DateTimeFormat("ar-EG-u-nu-latn",{weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(now);
-  document.getElementById("gregorian").textContent = greg;
-  const hijri = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).format(now);
-  const c = getCopticDate(now);
-  const copticText = `${c.day} ${c.month}`;
-  document.getElementById("hijri").textContent = hijri;
-  document.getElementById("coptic").textContent = copticText;
-  document.getElementById("monthName").textContent = c.month;
-  document.getElementById("seasonName").textContent = seasonByMonth[c.monthIndex];
-  document.getElementById("calGreg").textContent = greg;
-  document.getElementById("calHijri").textContent = hijri;
-  document.getElementById("calCoptic").textContent = copticText;
+
+  // الساعة المصرية
+  const time = new Intl.DateTimeFormat(
+    "en-GB",
+    {
+      timeZone: TIME_ZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }
+  ).format(now);
+
+  // التاريخ الميلادي
+  const greg = new Intl.DateTimeFormat(
+    "ar-EG-u-ca-gregory",
+    {
+      timeZone: TIME_ZONE,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    }
+  ).format(now);
+
+  // التاريخ الهجري
+  const hijri = getHijriDate(now);
+
+  // التاريخ القبطي
+  const coptic = getCopticDate(now);
+
+  const copticText =
+    `${coptic.day} ${coptic.month}`;
+
+  // تحديث الشاشة الرئيسية
+  setText("time", time);
+  setText("gregorian", greg);
+  setText("hijri", hijri);
+  setText("coptic", copticText);
+
+  // تحديث معلومات الموسم
+  setText("monthName", coptic.month);
+  setText("seasonName", coptic.season);
+
+  // تحديث صفحة التقويم
+  setText("calGreg", greg);
+  setText("calHijri", hijri);
+  setText("calCoptic", copticText);
 }
+
+// ========================================
+// 6. التنقل بين صفحات التطبيق
+// ========================================
+
 function showTab(tab) {
-  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===tab));
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(panel => {
+    panel.classList.toggle(
+      "active",
+      panel.id === tab
+    );
+  });
+
+  document.querySelectorAll("nav button").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.tab === tab
+    );
+  });
 }
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.go)));
-document.getElementById("fontBtn").addEventListener("click",()=>{
-  document.body.classList.toggle("large-text");
+
+// ========================================
+// 7. تشغيل أزرار التطبيق
+// ========================================
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    showTab(button.dataset.tab);
+  });
 });
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => {
+    showTab(button.dataset.go);
+  });
+});
+
+// ========================================
+// 8. تكبير الخط
+// ========================================
+
+const fontBtn = document.getElementById("fontBtn");
+
+if (fontBtn) {
+  fontBtn.addEventListener("click", () => {
+    document.body.classList.toggle("large-text");
+  });
+}
+
+// ========================================
+// 9. تشغيل الساعة
+// ========================================
+
 updateClock();
-setInterval(updateClock,1000);
+
+setInterval(updateClock, 1000);
+
+// ========================================
+// 10. دعم العمل دون إنترنت
+// ========================================
+
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .catch(error => {
+        console.warn("Service Worker:", error);
+      });
+  });
 }
